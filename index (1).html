@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>KitchenNote - レシピ帳</title>
+<style>
+  :root {
+    --bg: #faf7f2;
+    --surface: #ffffff;
+    --surface-2: #f3eee6;
+    --text: #25221e;
+    --muted: #6e675f;
+    --accent: #c85a32;
+    --accent-ink: #ffffff;
+    --accent-soft: #fdece5;
+    --border: #e5ddd0;
+    --danger: #b93829;
+    --ok: #2e7d5b;
+    --radius: 14px;
+    --shadow: 0 4px 18px rgba(37, 34, 30, 0.06);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    padding-bottom: 48px;
+  }
+  button, input, select, textarea {
+    font-family: inherit;
+    font-size: 15px;
+    color: var(--text);
+  }
+  button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 8px 12px;
+    transition: background 0.15s, transform 0.08s;
+  }
+  button:active { transform: scale(0.98); }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .btn-soft {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: transparent;
+    font-weight: 600;
+  }
+  .btn-danger {
+    background: #fff5f4;
+    color: var(--danger);
+    border-color: #f3c8c3;
+  }
+  .btn-sm { padding: 5px 10px; font-size: 13px; border-radius: 8px; }
+
+  header.app-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(250, 247, 242, 0.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .brand { font-size: 18px; font-weight: 700; letter-spacing: 0.02em; }
+  .brand span { color: var(--accent); }
+  .header-actions { display: flex; gap: 8px; }
+
+  .container { max-width: 760px; margin: 0 auto; padding: 14px 16px; }
+
+  .search-bar {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    margin-bottom: 12px;
+  }
+  .tag-filter {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 14px;
+  }
+  .chip {
+    white-space: nowrap;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .chip.active {
+    background: var(--text);
+    color: #fff;
+    border-color: var(--text);
+  }
+
+  .recipe-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 600px) { .recipe-grid { grid-template-columns: 1fr 1fr; } }
+
+  .recipe-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .recipe-title { font-size: 17px; font-weight: 700; margin: 0; cursor: pointer; }
+  .recipe-meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; }
+  .card-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; }
+
+  /* 調理モード & マルチタブ */
+  .cook-shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .cook-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .cook-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 13px;
+    white-space: nowrap;
+    max-width: 190px;
+  }
+  .cook-tab.active {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .cook-tab-title { overflow: hidden; text-overflow: ellipsis; }
+  .cook-tab-close {
+    border: none;
+    background: rgba(0,0,0,0.08);
+    color: inherit;
+    border-radius: 50%;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    font-size: 12px;
+    line-height: 18px;
+    text-align: center;
+  }
+  .cook-tab.active .cook-tab-close { background: rgba(255,255,255,0.25); }
+
+  .cook-top {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .cook-body { padding: 16px; display: flex; flex-direction: column; gap: 18px; }
+  .ing-group-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .ing-group-title { font-weight: 700; font-size: 14px; color: var(--accent); margin-bottom: 8px; }
+  .ing-row-view {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 0;
+    border-bottom: 1px dashed var(--border);
+    font-size: 15px;
+  }
+  .ing-row-view:last-child { border-bottom: none; }
+  .linked-recipe-btn {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid #f4c9b8;
+    border-radius: 8px;
+    padding: 4px 9px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .step-item-view {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 10px;
+    border-radius: 10px;
+    background: var(--bg);
+    margin-bottom: 8px;
+  }
+  .step-num {
+    min-width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 編集モーダル */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(25, 22, 18, 0.52);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    width: 100%;
+    max-width: 680px;
+    max-height: 92dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-head {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+  }
+  .modal-scroll {
+    padding: 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .modal-foot {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .field-label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 5px; color: var(--muted); }
+  .input-text, .input-select, .input-area {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+  }
+  .input-area { min-height: 84px; resize: vertical; }
+
+  /* ドラッグ＆ドロップ用スタイル */
+  .group-editor {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 10px;
+    transition: transform 0.12s, box-shadow 0.12s;
+  }
+  .ing-edit-row, .step-edit-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px;
+    margin-bottom: 7px;
+  }
+  .drag-handle {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    padding: 6px 4px;
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 16px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+  }
+  .drag-handle:active { cursor: grabbing; color: var(--accent); }
+  .dragging-item {
+    opacity: 0.65;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.16);
+    border-color: var(--accent);
+    z-index: 30;
+  }
+  .drag-over-target {
+    outline: 2px dashed var(--accent);
+    outline-offset: 2px;
+  }
+
+  .ing-fields {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  @media (min-width: 520px) {
+    .ing-fields.mode-item { grid-template-columns: 105px 1fr 90px 95px; }
+    .ing-fields.mode-recipe { grid-template-columns: 105px 1fr 85px; }
+  }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--text);
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">Kitchen<span>Note</span></div>
+  <div class="header-actions">
+    <button class="btn-sm" id="btnOpenData">データ管理</button>
+    <button class="btn-primary btn-sm" id="btnNewRecipe">＋ 新規レシピ</button>
+  </div>
+</header>
+
+<main class="container">
+  <div id="cookArea" style="display:none; margin-bottom:18px;"></div>
+
+  <input type="search" id="searchInput" class="search-bar" placeholder="料理名・材料・タグで検索...">
+  <div id="tagFilter" class="tag-filter"></div>
+  <div id="recipeList" class="recipe-grid"></div>
+</main>
+
+<!-- レシピ編集モーダル -->
+<div id="editModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <div class="modal-head">
+      <strong id="modalTitle">レシピを編集</strong>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-sm" id="btnCancelEdit">閉じる</button>
+        <button class="btn-primary btn-sm" id="btnSaveTop">保存する</button>
+      </div>
+    </div>
+    <div class="modal-scroll">
+      <div>
+        <label class="field-label">料理名</label>
+        <input type="text" id="fTitle" class="input-text" placeholder="例：鶏むね肉のねぎ塩炒め">
+      </div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+        <div>
+          <label class="field-label">何人前（基準）</label>
+          <input type="number" id="fServings" class="input-text" min="1" step="0.5" value="2">
+        </div>
+        <div>
+          <label class="field-label">タグ（カンマ区切り）</label>
+          <input type="text" id="fTags" class="input-text" placeholder="例：作り置き, 時短, ソース">
+        </div>
+      </div>
+
+      <div style="background:var(--surface-2); padding:10px 12px; border-radius:12px;">
+        <label class="field-label">テキストから材料を自動追加（コピーした材料リストを貼付）</label>
+        <textarea id="fParseText" class="input-area" style="min-height:64px;" placeholder="例：&#10;鶏もも肉 300g&#10;醤油 大さじ2&#10;砂糖 小さじ1"></textarea>
+        <button class="btn-soft btn-sm" style="margin-top:6px;" id="btnParseIng">材料リストに反映</button>
+      </div>
+
+      <div>
+        <label class="field-label">材料（⋮⋮をドラッグしてグループや材料を並べ替え）</label>
+        <div id="groupsEditor"></div>
+        <button class="btn-sm" id="btnAddGroup">＋ 材料グループを追加</button>
+      </div>
+
+      <div>
+        <label class="field-label">作り方（⋮⋮をドラッグして手順を並べ替え）</label>
+        <div id="stepsEditor"></div>
+        <button class="btn-sm" id="btnAddStep">＋ 手順を追加</button>
+      </div>
+
+      <div>
+        <label class="field-label">メモ</label>
+        <textarea id="fMemo" class="input-area" placeholder="火加減のアレンジや保存期間など"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-primary" style="width:100%;" id="btnSaveBottom">レシピを保存する</button>
+    </div>
+  </div>
+</div>
+
+<!-- データ管理モーダル -->
+<div id="dataModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-card" style="max-height:80dvh;">
+    <div class="modal-head">
+      <strong>データ管理（JSONバックアップ・復元）</strong>
+      <button class="btn-sm" id="btnCloseData">閉じる</button>
+    </div>
+    <div class="modal-scroll">
+      <p style="margin:0; font-size:14px; color:var(--muted);">
+        データはブラウザ内に保存されます。バックアップ用のJSON書き出しや復元ができます。
+      </p>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <button class="btn-primary btn-sm" id="btnExportJson">JSONをダウンロード</button>
+        <button class="btn-sm" id="btnCopyJson">JSONをコピー</button>
+        <label class="btn-sm" style="display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
+          JSONファイルを選択
+          <input type="file" id="fileImportJson" accept=".json,application/json" style="display:none;">
+        </label>
+      </div>
+      <div>
+        <label class="field-label">JSONテキスト（貼り付けて復元）</label>
+        <textarea id="jsonBox" class="input-area" style="min-height:120px;"></textarea>
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <button class="btn-soft btn-sm" id="btnImportMerge">今のレシピに追加（統合）</button>
+          <button class="btn-danger btn-sm" id="btnImportReplace">すべて置き換え（上書き）</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const STORAGE_KEY = 'kitchen_note_recipes_v1';
+const DELETED_KEY = 'kitchen_note_deleted_ids_v1';
+const INIT_KEY = 'kitchen_note_initialized_v1';
+
+const UNITS = ['', 'g', 'kg', 'ml', 'L', '大さじ', '小さじ', '個', '本', '枚', '片', 'パック', 'カップ', '少々', '適量'];
+
+const SAMPLE_RECIPES = [
+  {
+    id: 'rec_sauce_tomato',
+    title: '万能トマトソース',
+    servings: 4,
+    tags: ['ソース', '作り置き'],
+    memo: '冷蔵で4〜5日、冷凍で3週間ほど保存可能。',
+    groups: [
+      {
+        id: 'grp_1',
+        name: '材料',
+        items: [
+          { kind: 'item', name: 'カットトマト缶', amount: '1', unit: '個' },
+          { kind: 'item', name: 'にんにく（みじん切り）', amount: '1', unit: '片' },
+          { kind: 'item', name: 'オリーブオイル', amount: '大さじ', unit: '' },
+          { kind: 'item', name: '塩', amount: '小さじ', unit: '' }
+        ]
+      }
+    ],
+    steps: [
+      '鍋にオリーブオイルとにんにくを入れて弱火で香りを出します。',
+      'カットトマト缶と塩を加え、中火で10分ほど煮詰めます。'
+    ]
+  },
+  {
+    id: 'rec_chicken_tomato',
+    title: 'チキンのトマトソース煮込み',
+    servings: 2,
+    tags: ['主菜', '煮込み'],
+    memo: 'ソースを先に温めておくと時短になります。',
+    groups: [
+      {
+        id: 'grp_2',
+        name: 'フライパン用',
+        items: [
+          { kind: 'item', name: '鶏もも肉', amount: '300', unit: 'g' },
+          { kind: 'item', name: '塩こしょう', amount: '', unit: '適量' }
+        ]
+      },
+      {
+        id: 'grp_3',
+        name: 'あとから合わせるソース',
+        items: [
+          { kind: 'recipe', recipeId: 'rec_sauce_tomato', amount: '0.5', unit: '' }
+        ]
+      }
+    ],
+    steps: [
+      '鶏もも肉は一口大に切り、塩こしょうを振ります。',
+      'フライパンで皮目からこんがり焼き、余分な脂を拭き取ります。',
+      '万能トマトソースを加えて5分ほど煮絡めたら完成です。'
+    ]
+  }
+];
+
+let recipes = [];
+let deletedIds = new Set();
+let selectedTag = 'すべて';
+let searchQuery = '';
+
+// 調理モードの複数タブ状態
+let openCookIds = [];
+let activeCookId = null;
+let wakeLockSentinel = null;
+let wakeLockEnabled = false;
+
+// 編集モーダル一時状態
+let editingId = null;
+let draftGroups = [];
+let draftSteps = [];
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function uid(prefix = 'id') {
+  return prefix + '_' + Math.random().toString(36).slice(2, 8);
+}
+
+function loadState() {
+  const initialized = localStorage.getItem(INIT_KEY);
+  const rawDel = localStorage.getItem(DELETED_KEY);
+  deletedIds = new Set(rawDel ? JSON.parse(rawDel) : []);
+
+  const rawRec = localStorage.getItem(STORAGE_KEY);
+  if (rawRec) {
+    recipes = JSON.parse(rawRec);
+  } else if (!initialized) {
+    recipes = SAMPLE_RECIPES.filter(r => !deletedIds.has(r.id));
+    localStorage.setItem(INIT_KEY, '1');
+    saveState();
+  } else {
+    recipes = [];
+  }
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes));
+  localStorage.setItem(DELETED_KEY, JSON.stringify([...deletedIds]));
+}
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function scaleAmount(amtStr, ratio) {
+  if (!amtStr) return '';
+  const fracMatch = String(amtStr).trim().match(/^(\d+)\s*\/\s*(\d+)$/);
+  if (fracMatch) {
+    const num = (parseFloat(fracMatch[1]) / parseFloat(fracMatch[2])) * ratio;
+    return formatNum(num);
+  }
+  const n = parseFloat(amtStr);
+  if (!isNaN(n) && isFinite(n)) {
+    return formatNum(n * ratio);
+  }
+  return amtStr;
+}
+
+function formatNum(n) {
+  const rounded = Math.round(n * 100) / 100;
+  return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+}
+
+// 一覧描画
+function renderTags() {
+  const wrap = document.getElementById('tagFilter');
+  const set = new Set(['すべて']);
+  recipes.forEach(r => (r.tags || []).forEach(t => t && set.add(t)));
+  wrap.innerHTML = '';
+  [...set].forEach(tag => {
+    const btn = document.createElement('button');
+    btn.className = 'chip' + (selectedTag === tag ? ' active' : '');
+    btn.textContent = tag;
+    btn.onclick = () => {
+      selectedTag = tag;
+      renderTags();
+      renderRecipes();
+    };
+    wrap.appendChild(btn);
+  });
+}
+
+function renderRecipes() {
+  const listEl = document.getElementById('recipeList');
+  const q = searchQuery.trim().toLowerCase();
+  const filtered = recipes.filter(r => {
+    const tagOk = selectedTag === 'すべて' || (r.tags || []).includes(selectedTag);
+    if (!tagOk) return false;
+    if (!q) return true;
+    const ingText = (r.groups || []).flatMap(g => (g.items || []).map(it => {
+      if (it.kind === 'recipe') {
+        const linked = recipes.find(x => x.id === it.recipeId);
+        return linked ? linked.title : '';
+      }
+      return it.name || '';
+    })).join(' ');
+    const hay = `${r.title} ${(r.tags || []).join(' ')} ${ingText}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; color:var(--muted); padding:32px 12px;">該当するレシピがありません。「＋ 新規レシピ」から追加してみてください。</div>`;
+    return;
+  }
+
+  listEl.innerHTML = '';
+  filtered.forEach(r => {
+    const card = document.createElement('div');
+    card.className = 'recipe-card';
+    const tagsHtml = (r.tags || []).map(t => `<span>#${escapeHtml(t)}</span>`).join('');
+    card.innerHTML = `
+      <h3 class="recipe-title" data-cook="${escapeHtml(r.id)}">${escapeHtml(r.title)}</h3>
+      <div class="recipe-meta">
+        <span>${r.servings || 2}人前</span>
+        <span>手順 ${(r.steps || []).length}件</span>
+        ${tagsHtml}
+      </div>
+      <div class="card-foot">
+        <button class="btn-soft btn-sm" data-cook="${escapeHtml(r.id)}">調理モードで開く</button>
+        <div style="display:flex; gap:6px;">
+          <button class="btn-sm" data-edit="${escapeHtml(r.id)}">編集</button>
+          <button class="btn-danger btn-sm" data-del="${escapeHtml(r.id)}">削除</button>
+        </div>
+      </div>
+    `;
+    listEl.appendChild(card);
+  });
+
+  listEl.querySelectorAll('[data-cook]').forEach(el => {
+    el.onclick = () => openCookTab(el.dataset.cook);
+  });
+  listEl.querySelectorAll('[data-edit]').forEach(el => {
+    el.onclick = () => openEditModal(el.dataset.edit);
+  });
+  listEl.querySelectorAll('[data-del]').forEach(el => {
+    el.onclick = () => deleteRecipe(el.dataset.del);
+  });
+}
+
+function deleteRecipe(id) {
+  const target = recipes.find(r => r.id === id);
+  if (!target) return;
+  if (!confirm(`「${target.title}」を削除しますか？`)) return;
+  recipes = recipes.filter(r => r.id !== id);
+  deletedIds.add(id);
+  openCookIds = openCookIds.filter(cid => cid !== id);
+  if (activeCookId === id) {
+    activeCookId = openCookIds[0] || null;
+  }
+  saveState();
+  renderTags();
+  renderRecipes();
+  renderCookArea();
+  showToast('レシピを削除しました');
+}
+
+// 調理モード（複数タブ対応）
+function openCookTab(id) {
+  const rec = recipes.find(r => r.id === id);
+  if (!rec) return;
+  if (!openCookIds.includes(id)) {
+    openCookIds.push(id);
+  }
+  activeCookId = id;
+  renderCookArea();
+  document.getElementById('cookArea').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function closeCookTab(id) {
+  openCookIds = openCookIds.filter(x => x !== id);
+  if (activeCookId === id) {
+    activeCookId = openCookIds[openCookIds.length - 1] || null;
+  }
+  if (!activeCookId) {
+    releaseWakeLock();
+  }
+  renderCookArea();
+}
+
+async function toggleWakeLock() {
+  if (!('wakeLock' in navigator)) {
+    showToast('このブラウザでは画面暗転防止に非対応です');
+    return;
+  }
+  if (!wakeLockEnabled) {
+    try {
+      wakeLockSentinel = await navigator.wakeLock.request('screen');
+      wakeLockEnabled = true;
+      showToast('画面暗転防止をONにしました');
+    } catch (e) {
+      showToast('画面暗転防止を有効にできませんでした');
+    }
+  } else {
+    await releaseWakeLock();
+    showToast('画面暗転防止をOFFにしました');
+  }
+  renderCookArea();
+}
+
+async function releaseWakeLock() {
+  wakeLockEnabled = false;
+  if (wakeLockSentinel) {
+    try { await wakeLockSentinel.release(); } catch (e) {}
+    wakeLockSentinel = null;
+  }
+}
+
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'visible' && wakeLockEnabled && activeCookId && 'wakeLock' in navigator) {
+    try {
+      wakeLockSentinel = await navigator.wakeLock.request('screen');
+    } catch (e) {}
+  }
+});
+
+function renderCookArea() {
+  const area = document.getElementById('cookArea');
+  if (!activeCookId || openCookIds.length === 0) {
+    area.style.display = 'none';
+    area.innerHTML = '';
+    return;
+  }
+  const rec = recipes.find(r => r.id === activeCookId);
+  if (!rec) {
+    closeCookTab(activeCookId);
+    return;
+  }
+
+  area.style.display = 'block';
+  const baseServings = parseFloat(rec.servings) || 2;
+
+  const tabsHtml = openCookIds.map(cid => {
+    const r = recipes.find(x => x.id === cid);
+    if (!r) return '';
+    const isAct = cid === activeCookId;
+    return `
+      <div class="cook-tab ${isAct ? 'active' : ''}" data-switch-tab="${escapeHtml(cid)}">
+        <span class="cook-tab-title">${escapeHtml(r.title)}</span>
+        <button type="button" class="cook-tab-close" data-close-tab="${escapeHtml(cid)}" title="閉じる">×</button>
+      </div>
+    `;
+  }).join('');
+
+  area.innerHTML = `
+    <div class="cook-shell">
+      <div class="cook-tabs">
+        ${tabsHtml}
+        <button type="button" class="btn-sm" id="btnAddCookTab" style="white-space:nowrap;">＋ 別の料理を追加</button>
+      </div>
+      <div class="cook-top">
+        <div>
+          <div style="font-size:12px; color:var(--accent); font-weight:700;">調理モード</div>
+          <h2 style="margin:2px 0 0; font-size:20px;">${escapeHtml(rec.title)}</h2>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+          <label style="font-size:13px; display:inline-flex; align-items:center; gap:4px;">
+            人数：
+            <input type="number" id="cookServings" min="0.5" step="0.5" value="${baseServings}" style="width:68px; padding:5px 8px; border:1px solid var(--border); border-radius:8px;">
+            人前
+          </label>
+          <button type="button" class="btn-sm ${wakeLockEnabled ? 'btn-soft' : ''}" id="btnToggleWake">
+            画面暗転防止: ${wakeLockEnabled ? 'ON' : 'OFF'}
+          </button>
+          <button type="button" class="btn-sm" id="btnEditFromCook">編集</button>
+        </div>
+      </div>
+      <div class="cook-body" id="cookBody"></div>
+    </div>
+  `;
+
+  area.querySelectorAll('[data-switch-tab]').forEach(el => {
+    el.onclick = (ev) => {
+      if (ev.target.closest('[data-close-tab]')) return;
+      activeCookId = el.dataset.switchTab;
+      renderCookArea();
+    };
+  });
+  area.querySelectorAll('[data-close-tab]').forEach(btn => {
+    btn.onclick = (ev) => {
+      ev.stopPropagation();
+      closeCookTab(btn.dataset.closeTab);
+    };
+  });
+  document.getElementById('btnAddCookTab').onclick = () => {
+    showToast('下のレシピ一覧から追加したい料理をタップしてください');
+    document.getElementById('recipeList').scrollIntoView({ behavior: 'smooth' });
+  };
+  document.getElementById('btnToggleWake').onclick = toggleWakeLock;
+  document.getElementById('btnEditFromCook').onclick = () => openEditModal(rec.id);
+
+  const servInput = document.getElementById('cookServings');
+  const updateBody = () => {
+    const curServ = parseFloat(servInput.value) || baseServings;
+    const ratio = curServ / baseServings;
+    renderCookDetail(rec, ratio);
+  };
+  servInput.oninput = updateBody;
+  updateBody();
+}
+
+function renderCookDetail(rec, ratio) {
+  const body = document.getElementById('cookBody');
+  const groupsHtml = (rec.groups || []).map(g => {
+    const rowsHtml = (g.items || []).map(it => {
+      const scaled = scaleAmount(it.amount, ratio);
+      if (it.kind === 'recipe') {
+        const linked = recipes.find(x => x.id === it.recipeId);
+        const label = linked ? linked.title : '（削除されたレシピ）';
+        const qtyText = [scaled, it.unit].filter(Boolean).join(' ');
+        return `
+          <div class="ing-row-view">
+            <button type="button" class="linked-recipe-btn" data-jump-recipe="${escapeHtml(it.recipeId)}">
+              🔗 ${escapeHtml(label)}
+            </button>
+            <strong>${escapeHtml(qtyText || '必要量')}</strong>
+          </div>
+        `;
+      }
+      const qtyText = [scaled, it.unit].filter(Boolean).join(' ');
+      return `
+        <div class="ing-row-view">
+          <span>${escapeHtml(it.name || '')}</span>
+          <strong>${escapeHtml(qtyText)}</strong>
+        </div>
+      `;
+    }).join('');
+    return `
+      <div class="ing-group-box">
+        <div class="ing-group-title">${escapeHtml(g.name || '材料')}</div>
+        ${rowsHtml || '<div style="font-size:13px; color:var(--muted);">材料なし</div>'}
+      </div>
+    `;
+  }).join('');
+
+  const stepsHtml = (rec.steps || []).map((st, idx) => `
+    <div class="step-item-view">
+      <div class="step-num">${idx + 1}</div>
+      <div style="flex:1;">${escapeHtml(st)}</div>
+    </div>
+  `).join('');
+
+  body.innerHTML = `
+    <div>
+      <h3 style="margin:0 0 8px; font-size:16px;">材料</h3>
+      ${groupsHtml}
+    </div>
+    <div>
+      <h3 style="margin:0 0 8px; font-size:16px;">作り方</h3>
+      ${stepsHtml || '<div style="color:var(--muted); font-size:14px;">手順はありません</div>'}
+    </div>
+    ${rec.memo ? `<div style="background:var(--surface-2); padding:10px 12px; border-radius:10px; font-size:14px;"><strong>メモ：</strong>${escapeHtml(rec.memo)}</div>` : ''}
+  `;
+
+  body.querySelectorAll('[data-jump-recipe]').forEach(btn => {
+    btn.onclick = () => {
+      const targetId = btn.dataset.jumpRecipe;
+      if (recipes.some(r => r.id === targetId)) {
+        openCookTab(targetId);
+      } else {
+        showToast('リンク先のレシピが見つかりません');
+      }
+    };
+  });
+}
+
+// 編集モーダル & ドラッグ＆ドロップ
+function openEditModal(id = null) {
+  editingId = id;
+  if (id) {
+    const rec = recipes.find(r => r.id === id);
+    if (!rec) return;
+    document.getElementById('modalTitle').textContent = 'レシピを編集';
+    document.getElementById('fTitle').value = rec.title || '';
+    document.getElementById('fServings').value = rec.servings || 2;
+    document.getElementById('fTags').value = (rec.tags || []).join(', ');
+    document.getElementById('fMemo').value = rec.memo || '';
+    draftGroups = JSON.parse(JSON.stringify(rec.groups || []));
+    draftSteps = [...(rec.steps || [])];
+  } else {
+    document.getElementById('modalTitle').textContent = '新規レシピを作成';
+    document.getElementById('fTitle').value = '';
+    document.getElementById('fServings').value = 2;
+    document.getElementById('fTags').value = '';
+    document.getElementById('fMemo').value = '';
+    draftGroups = [{ id: uid('grp'), name: '材料', items: [{ kind: 'item', name: '', amount: '', unit: 'g' }] }];
+    draftSteps = [''];
+  }
+  document.getElementById('fParseText').value = '';
+  renderDraftEditors();
+  document.getElementById('editModal').classList.add('open');
+}
+
+function closeEditModal() {
+  document.getElementById('editModal').classList.remove('open');
+}
+
+function renderDraftEditors() {
+  renderGroupsEditor();
+  renderStepsEditor();
+}
+
+function renderGroupsEditor() {
+  const wrap = document.getElementById('groupsEditor');
+  wrap.innerHTML = '';
+
+  draftGroups.forEach((grp, gIdx) => {
+    const box = document.createElement('div');
+    box.className = 'group-editor';
+    box.dataset.gIdx = gIdx;
+
+    const head = document.createElement('div');
+    head.style.cssText = 'display:flex; align-items:center; gap:6px; margin-bottom:8px;';
+    head.innerHTML = `
+      <span class="drag-handle group-drag-handle" title="グループをドラッグして移動">⋮⋮</span>
+      <input type="text" class="input-text group-name-input" value="${escapeHtml(grp.name)}" placeholder="グループ名（例：フライパン用、ソース）" style="flex:1; padding:6px 10px;">
+      ${draftGroups.length > 1 ? `<button type="button" class="btn-danger btn-sm del-group-btn">削除</button>` : ''}
+    `;
+    box.appendChild(head);
+
+    head.querySelector('.group-name-input').oninput = (e) => {
+      draftGroups[gIdx].name = e.target.value;
+    };
+    const delGrpBtn = head.querySelector('.del-group-btn');
+    if (delGrpBtn) {
+      delGrpBtn.onclick = () => {
+        draftGroups.splice(gIdx, 1);
+        renderGroupsEditor();
+      };
+    }
+
+    const itemsWrap = document.createElement('div');
+    itemsWrap.className = 'group-items-list';
+    itemsWrap.dataset.gIdx = gIdx;
+
+    (grp.items || []).forEach((it, iIdx) => {
+      const row = document.createElement('div');
+      row.className = 'ing-edit-row';
+      row.dataset.gIdx = gIdx;
+      row.dataset.iIdx = iIdx;
+
+      const isRecipe = it.kind === 'recipe';
+      const otherRecipes = recipes.filter(r => r.id !== editingId);
+      const recipeOpts = otherRecipes.map(r =>
+        `<option value="${escapeHtml(r.id)}" ${it.recipeId === r.id ? 'selected' : ''}>${escapeHtml(r.title)}</option>`
+      ).join('');
+      const unitOpts = UNITS.map(u =>
+        `<option value="${escapeHtml(u)}" ${(it.unit || '') === u ? 'selected' : ''}>${escapeHtml(u || '単位なし')}</option>`
+      ).join('');
+
+      row.innerHTML = `
+        <span class="drag-handle ing-drag-handle" title="材料をドラッグして移動">⋮⋮</span>
+        <div class="ing-fields ${isRecipe ? 'mode-recipe' : 'mode-item'}">
+          <select class="input-select kind-select" style="padding:7px 6px;">
+            <option value="item" ${!isRecipe ? 'selected' : ''}>材料</option>
+            <option value="recipe" ${isRecipe ? 'selected' : ''}>🔗 レシピ</option>
+          </select>
+          ${isRecipe
+            ? `<select class="input-select recipe-select" style="padding:7px 8px;">
+                <option value="">登録済みレシピを選択</option>
+                ${recipeOpts}
+               </select>`
+            : `<input type="text" class="input-text name-input" value="${escapeHtml(it.name || '')}" placeholder="材料名" style="padding:7px 8px;">`
+          }
+          <input type="text" inputmode="decimal" class="input-text amt-input" value="${escapeHtml(it.amount || '')}" placeholder="分量" style="padding:7px 8px;">
+          ${!isRecipe
+            ? `<select class="input-select unit-select" style="padding:7px 6px;">${unitOpts}</select>`
+            : ''
+          }
+        </div>
+        <button type="button" class="btn-danger btn-sm del-ing-btn">×</button>
+      `;
+
+      row.querySelector('.kind-select').onchange = (e) => {
+        const nextKind = e.target.value;
+        draftGroups[gIdx].items[iIdx] = nextKind === 'recipe'
+          ? { kind: 'recipe', recipeId: otherRecipes[0]?.id || '', amount: it.amount || '1', unit: '' }
+          : { kind: 'item', name: it.name || '', amount: it.amount || '', unit: 'g' };
+        renderGroupsEditor();
+      };
+      const recSel = row.querySelector('.recipe-select');
+      if (recSel) recSel.onchange = e => { draftGroups[gIdx].items[iIdx].recipeId = e.target.value; };
+      const nameIn = row.querySelector('.name-input');
+      if (nameIn) nameIn.oninput = e => { draftGroups[gIdx].items[iIdx].name = e.target.value; };
+      row.querySelector('.amt-input').oninput = e => { draftGroups[gIdx].items[iIdx].amount = e.target.value; };
+      const unitSel = row.querySelector('.unit-select');
+      if (unitSel) unitSel.onchange = e => { draftGroups[gIdx].items[iIdx].unit = e.target.value; };
+      row.querySelector('.del-ing-btn').onclick = () => {
+        draftGroups[gIdx].items.splice(iIdx, 1);
+        renderGroupsEditor();
+      };
+
+      itemsWrap.appendChild(row);
+    });
+
+    box.appendChild(itemsWrap);
+
+    const addItemBtn = document.createElement('button');
+    addItemBtn.type = 'button';
+    addItemBtn.className = 'btn-sm';
+    addItemBtn.textContent = '＋ 材料行を追加';
+    addItemBtn.onclick = () => {
+      draftGroups[gIdx].items.push({ kind: 'item', name: '', amount: '', unit: 'g' });
+      renderGroupsEditor();
+    };
+    box.appendChild(addItemBtn);
+
+    wrap.appendChild(box);
+  });
+
+  bindPointerDragGroups();
+  bindPointerDragIngredients();
+}
+
+function renderStepsEditor() {
+  const wrap = document.getElementById('stepsEditor');
+  wrap.innerHTML = '';
+
+  draftSteps.forEach((st, sIdx) => {
+    const row = document.createElement('div');
+    row.className = 'step-edit-row';
+    row.dataset.sIdx = sIdx;
+    row.innerHTML = `
+      <span class="drag-handle step-drag-handle" title="手順をドラッグして移動">⋮⋮</span>
+      <span style="font-weight:700; color:var(--accent); min-width:22px; padding-top:7px;">${sIdx + 1}.</span>
+      <textarea class="input-area step-input" style="min-height:56px; flex:1; padding:7px 9px;" placeholder="手順を入力">${escapeHtml(st)}</textarea>
+      <button type="button" class="btn-danger btn-sm del-step-btn">×</button>
+    `;
+    row.querySelector('.step-input').oninput = e => { draftSteps[sIdx] = e.target.value; };
+    row.querySelector('.del-step-btn').onclick = () => {
+      draftSteps.splice(sIdx, 1);
+      renderStepsEditor();
+    };
+    wrap.appendChild(row);
+  });
+
+  bindPointerDragSteps();
+}
+
+// ポインタードラッグ共通ヘルパー（スマホ・PC両対応）
+function setupPointerReorder({ handleSelector, itemSelector, containerSelector, onReorder }) {
+  const root = document.getElementById('groupsEditor').parentElement;
+  root.querySelectorAll(handleSelector).forEach(handle => {
+    handle.onpointerdown = (e) => {
+      e.preventDefault();
+      const itemEl = handle.closest(itemSelector);
+      const containerEl = itemEl.closest(containerSelector);
+      if (!itemEl || !containerEl) return;
+
+      const siblings = [...containerEl.querySelectorAll(`:scope > ${itemSelector}`)];
+      const fromIndex = siblings.indexOf(itemEl);
+      if (fromIndex < 0) return;
+
+      itemEl.classList.add('dragging-item');
+      handle.setPointerCapture(e.pointerId);
+
+      let targetIndex = fromIndex;
+      const clearHighlights = () => {
+        containerEl.querySelectorAll(`:scope > ${itemSelector}`).forEach(el => el.classList.remove('drag-over-target'));
+      };
+
+      const onMove = (ev) => {
+        clearHighlights();
+        const currentSiblings = [...containerEl.querySelectorAll(`:scope > ${itemSelector}`)];
+        for (let i = 0; i < currentSiblings.length; i++) {
+          const sib = currentSiblings[i];
+          if (sib === itemEl) continue;
+          const rect = sib.getBoundingClientRect();
+          const midY = rect.top + rect.height / 2;
+          if (ev.clientY < midY) {
+            sib.classList.add('drag-over-target');
+            targetIndex = i;
+            break;
+          } else {
+            targetIndex = i;
+          }
+        }
+      };
+
+      const onUp = () => {
+        clearHighlights();
+        itemEl.classList.remove('dragging-item');
+        handle.releasePointerCapture(e.pointerId);
+        handle.removeEventListener('pointermove', onMove);
+        handle.removeEventListener('pointerup', onUp);
+        handle.removeEventListener('pointercancel', onUp);
+
+        const finalSiblings = [...containerEl.querySelectorAll(`:scope > ${itemSelector}`)];
+        const dropIndex = finalSiblings.indexOf(itemEl);
+        const resolvedTo = targetIndex !== fromIndex ? targetIndex : dropIndex;
+        if (resolvedTo >= 0 && resolvedTo !== fromIndex) {
+          onReorder(containerEl, fromIndex, resolvedTo);
+        }
+      };
+
+      handle.addEventListener('pointermove', onMove);
+      handle.addEventListener('pointerup', onUp);
+      handle.addEventListener('pointercancel', onUp);
+    };
+  });
+}
+
+function bindPointerDragGroups() {
+  setupPointerReorder({
+    handleSelector: '.group-drag-handle',
+    itemSelector: '.group-editor',
+    containerSelector: '#groupsEditor',
+    onReorder: (_container, fromIdx, toIdx) => {
+      const [moved] = draftGroups.splice(fromIdx, 1);
+      draftGroups.splice(toIdx, 0, moved);
+      renderGroupsEditor();
+    }
+  });
+}
+
+function bindPointerDragIngredients() {
+  setupPointerReorder({
+    handleSelector: '.ing-drag-handle',
+    itemSelector: '.ing-edit-row',
+    containerSelector: '.group-items-list',
+    onReorder: (containerEl, fromIdx, toIdx) => {
+      const gIdx = parseInt(containerEl.dataset.gIdx, 10);
+      const list = draftGroups[gIdx]?.items;
+      if (!list) return;
+      const [moved] = list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, moved);
+      renderGroupsEditor();
+    }
+  });
+}
+
+function bindPointerDragSteps() {
+  setupPointerReorder({
+    handleSelector: '.step-drag-handle',
+    itemSelector: '.step-edit-row',
+    containerSelector: '#stepsEditor',
+    onReorder: (_container, fromIdx, toIdx) => {
+      const [moved] = draftSteps.splice(fromIdx, 1);
+      draftSteps.splice(toIdx, 0, moved);
+      renderStepsEditor();
+    }
+  });
+}
+
+// テキストから材料切り出し
+document.getElementById('btnParseIng').onclick = () => {
+  const raw = document.getElementById('fParseText').value;
+  const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  if (!lines.length) return;
+  if (!draftGroups.length) draftGroups.push({ id: uid('grp'), name: '材料', items: [] });
+
+  lines.forEach(line => {
+    const m = line.match(/^(.+?)\s+([0-9./]+)\s*(g|kg|ml|L|大さじ|小さじ|個|本|枚|片|パック|カップ|少々|適量)?$/i);
+    if (m) {
+      draftGroups[0].items.push({
+        kind: 'item',
+        name: m[1].trim(),
+        amount: m[2].trim(),
+        unit: m[3] || ''
+      });
+    } else {
+      draftGroups[0].items.push({ kind: 'item', name: line, amount: '', unit: '' });
+    }
+  });
+  document.getElementById('fParseText').value = '';
+  renderGroupsEditor();
+  showToast(`${lines.length}行を材料に追加しました`);
+};
+
+function saveDraftRecipe() {
+  const title = document.getElementById('fTitle').value.trim();
+  if (!title) {
+    showToast('料理名を入力してください');
+    return;
+  }
+  const servings = parseFloat(document.getElementById('fServings').value) || 2;
+  const tags = document.getElementById('fTags').value
+    .split(/[,、]/)
+    .map(s => s.trim())
+    .filter(Boolean);
+  const memo = document.getElementById('fMemo').value.trim();
+  const cleanSteps = draftSteps.map(s => s.trim()).filter(Boolean);
+
+  const recObj = {
+    id: editingId || uid('rec'),
+    title,
+    servings,
+    tags,
+    memo,
+    groups: draftGroups.map(g => ({
+      id: g.id || uid('grp'),
+      name: (g.name || '材料').trim(),
+      items: (g.items || []).filter(it => it.kind === 'recipe' ? !!it.recipeId : !!(it.name || '').trim())
+    })),
+    steps: cleanSteps
+  };
+
+  if (editingId) {
+    const idx = recipes.findIndex(r => r.id === editingId);
+    if (idx >= 0) recipes[idx] = recObj;
+  } else {
+    recipes.unshift(recObj);
+  }
+
+  saveState();
+  closeEditModal();
+  renderTags();
+  renderRecipes();
+  if (activeCookId === recObj.id) renderCookArea();
+  showToast('レシピを保存しました');
+}
+
+// データ管理
+document.getElementById('btnOpenData').onclick = () => {
+  document.getElementById('jsonBox').value = JSON.stringify(recipes, null, 2);
+  document.getElementById('dataModal').classList.add('open');
+};
+document.getElementById('btnCloseData').onclick = () => {
+  document.getElementById('dataModal').classList.remove('open');
+};
+document.getElementById('btnExportJson').onclick = () => {
+  const blob = new Blob([JSON.stringify(recipes, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `kitchen_note_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('JSONをダウンロードしました');
+};
+document.getElementById('btnCopyJson').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(document.getElementById('jsonBox').value);
+    showToast('JSONをコピーしました');
+  } catch (e) {
+    showToast('コピーに失敗しました');
+  }
+};
+document.getElementById('fileImportJson').onchange = (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    document.getElementById('jsonBox').value = String(reader.result || '');
+    showToast('JSONを読み込みました。「追加」または「置き換え」を押してください');
+  };
+  reader.readAsText(file);
+};
+function applyImportedJson(mode) {
+  try {
+    const parsed = JSON.parse(document.getElementById('jsonBox').value);
+    if (!Array.isArray(parsed)) throw new Error('形式が不正です');
+    if (mode === 'replace') {
+      recipes = parsed;
+    } else {
+      const existingIds = new Set(recipes.map(r => r.id));
+      parsed.forEach(item => {
+        if (!item.title) return;
+        const nextItem = { ...item };
+        if (!nextItem.id || existingIds.has(nextItem.id)) {
+          nextItem.id = uid('rec');
+        }
+        deletedIds.delete(nextItem.id);
+        recipes.push(nextItem);
+      });
+    }
+    saveState();
+    renderTags();
+    renderRecipes();
+    renderCookArea();
+    document.getElementById('dataModal').classList.remove('open');
+    showToast(mode === 'replace' ? 'すべて置き換えました' : 'レシピを追加しました');
+  } catch (err) {
+    showToast('JSONの形式が正しくありません');
+  }
+}
+document.getElementById('btnImportMerge').onclick = () => applyImportedJson('merge');
+document.getElementById('btnImportReplace').onclick = () => {
+  if (confirm('現在のレシピをすべて上書きして置き換えますか？')) {
+    applyImportedJson('replace');
+  }
+};
+
+// イベント紐づけ
+document.getElementById('btnNewRecipe').onclick = () => openEditModal(null);
+document.getElementById('btnCancelEdit').onclick = closeEditModal;
+document.getElementById('btnSaveTop').onclick = saveDraftRecipe;
+document.getElementById('btnSaveBottom').onclick = saveDraftRecipe;
+document.getElementById('btnAddGroup').onclick = () => {
+  draftGroups.push({ id: uid('grp'), name: '新しいグループ', items: [{ kind: 'item', name: '', amount: '', unit: 'g' }] });
+  renderGroupsEditor();
+};
+document.getElementById('btnAddStep').onclick = () => {
+  draftSteps.push('');
+  renderStepsEditor();
+};
+document.getElementById('searchInput').oninput = (e) => {
+  searchQuery = e.target.value;
+  renderRecipes();
+};
+
+// 初期化
+loadState();
+renderTags();
+renderRecipes();
+</script>
+</body>
+</html>
