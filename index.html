@@ -469,11 +469,10 @@
 <div id="toast" class="toast"></div>
 
 <script>
-const STORAGE_KEY = 'kitchen_note_recipes_v1';
-const DELETED_KEY = 'kitchen_note_deleted_ids_v1';
-const INIT_KEY = 'kitchen_note_initialized_v1';
+const RECIPES_KEY = 'kitchenNote_recipes_v2';
+const META_KEY = 'kitchenNote_meta_v2';
 
-const UNITS = ['', 'g', 'kg', 'ml', 'L', '大さじ', '小さじ', '個', '本', '枚', '片', 'パック', 'カップ', '少々', '適量'];
+const UNITS = ['', '大さじ', '小さじ', 'g', 'ml', 'cc', '個', '本', '枚', '切れ', '丁', 'パック', '袋', '缶', '束', '片', '合', 'カップ', '適量', '少々'];
 
 const SAMPLE_RECIPES = [
   {
@@ -487,10 +486,10 @@ const SAMPLE_RECIPES = [
         id: 'grp_1',
         name: '材料',
         items: [
-          { kind: 'item', name: 'カットトマト缶', amount: '1', unit: '個' },
+          { kind: 'item', name: 'カットトマト缶', amount: '1', unit: '缶' },
           { kind: 'item', name: 'にんにく（みじん切り）', amount: '1', unit: '片' },
-          { kind: 'item', name: 'オリーブオイル', amount: '大さじ', unit: '' },
-          { kind: 'item', name: '塩', amount: '小さじ', unit: '' }
+          { kind: 'item', name: 'オリーブオイル', amount: '1', unit: '大さじ' },
+          { kind: 'item', name: '塩', amount: '1', unit: '小さじ' }
         ]
       }
     ],
@@ -531,7 +530,7 @@ const SAMPLE_RECIPES = [
 ];
 
 let recipes = [];
-let deletedIds = new Set();
+let metaState = { initialized: false, deletedIds: [] };
 let selectedTag = 'すべて';
 let searchQuery = '';
 
@@ -558,26 +557,80 @@ function uid(prefix = 'id') {
   return prefix + '_' + Math.random().toString(36).slice(2, 8);
 }
 
-function loadState() {
-  const initialized = localStorage.getItem(INIT_KEY);
-  const rawDel = localStorage.getItem(DELETED_KEY);
-  deletedIds = new Set(rawDel ? JSON.parse(rawDel) : []);
+function normalizeRecipe(r) {
+  const groups = Array.isArray(r.groups) ? r.groups : (
+    Array.isArray(r.ingredientGroups) ? r.ingredientGroups : (
+      Array.isArray(r.ingredients) ? [{ id: uid('grp'), name: '材料', items: r.ingredients }] : []
+    )
+  );
+  return {
+    id: r.id || uid('rec'),
+    title: r.title || r.name || '無題のレシピ',
+    servings: r.servings || 2,
+    tags: Array.isArray(r.tags) ? r.tags : [],
+    memo: r.memo || r.note || '',
+    groups: groups.map(g => ({
+      id: g.id || uid('grp'),
+      name: g.name || g.title || '材料',
+      items: (g.items || g.ingredients || []).map(it => {
+        if (it.kind === 'recipe' || it.recipeId) {
+          return {
+            kind: 'recipe',
+            recipeId: it.recipeId || '',
+            amount: it.amount != null ? String(it.amount) : '',
+            unit: it.unit || ''
+          };
+        }
+        return {
+          kind: 'item',
+          name: it.name || it.label || '',
+          amount: it.amount != null ? String(it.amount) : '',
+          unit: it.unit || ''
+        };
+      })
+    })),
+    steps: Array.isArray(r.steps)
+      ? r.steps.map(s => typeof s === 'string' ? s : (s.text || s.body || s.description || ''))
+      : []
+  };
+}
 
-  const rawRec = localStorage.getItem(STORAGE_KEY);
-  if (rawRec) {
-    recipes = JSON.parse(rawRec);
-  } else if (!initialized) {
-    recipes = SAMPLE_RECIPES.filter(r => !deletedIds.has(r.id));
-    localStorage.setItem(INIT_KEY, '1');
-    saveState();
-  } else {
+function loadState() {
+  try {
+    const rawMeta = localStorage.getItem(META_KEY);
+    if (rawMeta) {
+      const parsedMeta = JSON.parse(rawMeta);
+      metaState = {
+        initialized: Boolean(parsedMeta.initialized),
+        deletedIds: Array.isArray(parsedMeta.deletedIds) ? parsedMeta.deletedIds : []
+      };
+    }
+
+    const rawRec = localStorage.getItem(RECIPES_KEY);
+    if (rawRec) {
+      const parsed = JSON.parse(rawRec);
+      recipes = Array.isArray(parsed) ? parsed.map(normalizeRecipe) : [];
+    } else if (!metaState.initialized) {
+      const deletedSet = new Set(metaState.deletedIds);
+      recipes = SAMPLE_RECIPES.filter(r => !deletedSet.has(r.id)).map(normalizeRecipe);
+      metaState.initialized = true;
+      saveState();
+    } else {
+      recipes = [];
+    }
+  } catch (e) {
+    console.error('読み込みエラー:', e);
     recipes = [];
   }
 }
 
 function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes));
-  localStorage.setItem(DELETED_KEY, JSON.stringify([...deletedIds]));
+  try {
+    localStorage.setItem(META_KEY, JSON.stringify(metaState));
+    localStorage.setItem(RECIPES_KEY, JSON.stringify(recipes));
+  } catch (e) {
+    console.error('保存エラー:', e);
+  }
 }
 
 function escapeHtml(s) {
@@ -686,7 +739,7 @@ function deleteRecipe(id) {
   if (!target) return;
   if (!confirm(`「${target.title}」を削除しますか？`)) return;
   recipes = recipes.filter(r => r.id !== id);
-  deletedIds.add(id);
+  if (!metaState.deletedIds.includes(id)) metaState.deletedIds.push(id);
   openCookIds = openCookIds.filter(cid => cid !== id);
   if (activeCookId === id) {
     activeCookId = openCookIds[0] || null;
@@ -1193,7 +1246,7 @@ document.getElementById('btnParseIng').onclick = () => {
   if (!draftGroups.length) draftGroups.push({ id: uid('grp'), name: '材料', items: [] });
 
   lines.forEach(line => {
-    const m = line.match(/^(.+?)\s+([0-9./]+)\s*(g|kg|ml|L|大さじ|小さじ|個|本|枚|片|パック|カップ|少々|適量)?$/i);
+    const m = line.match(/^(.+?)\s+([0-9./]+)\s*(g|kg|ml|cc|L|大さじ|小さじ|個|本|枚|切れ|丁|パック|袋|缶|束|片|合|カップ|少々|適量)?$/i);
     if (m) {
       draftGroups[0].items.push({
         kind: 'item',
@@ -1294,16 +1347,16 @@ function applyImportedJson(mode) {
     const parsed = JSON.parse(document.getElementById('jsonBox').value);
     if (!Array.isArray(parsed)) throw new Error('形式が不正です');
     if (mode === 'replace') {
-      recipes = parsed;
+      recipes = parsed.map(normalizeRecipe);
     } else {
       const existingIds = new Set(recipes.map(r => r.id));
       parsed.forEach(item => {
-        if (!item.title) return;
-        const nextItem = { ...item };
+        if (!item.title && !item.name) return;
+        const nextItem = normalizeRecipe(item);
         if (!nextItem.id || existingIds.has(nextItem.id)) {
           nextItem.id = uid('rec');
         }
-        deletedIds.delete(nextItem.id);
+        metaState.deletedIds = metaState.deletedIds.filter(d => d !== nextItem.id);
         recipes.push(nextItem);
       });
     }
