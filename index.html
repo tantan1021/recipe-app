@@ -6,28 +6,29 @@
 <title>KitchenNote - レシピ帳</title>
 <style>
   :root {
-    --bg: #faf7f2;
+    --bg: #fff8f5;
     --surface: #ffffff;
-    --surface-2: #f3eee6;
-    --text: #25221e;
-    --muted: #6e675f;
-    --accent: #c85a32;
+    --surface-2: #fff1eb;
+    --text: #3d312d;
+    --muted: #8c7872;
+    --accent: #e57368;
+    --accent-2: #f4a261;
     --accent-ink: #ffffff;
-    --accent-soft: #fdece5;
-    --border: #e5ddd0;
-    --danger: #b93829;
-    --ok: #2e7d5b;
-    --radius: 14px;
-    --shadow: 0 4px 18px rgba(37, 34, 30, 0.06);
+    --accent-soft: #ffe6e2;
+    --border: #f3dfd8;
+    --danger: #d64545;
+    --ok: #3b9a76;
+    --radius: 18px;
+    --shadow: 0 8px 24px rgba(229, 115, 104, 0.08);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
     margin: 0;
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
-    background: var(--bg);
+    background: radial-gradient(circle at top left, #fff2ed 0%, var(--bg) 55%, #fdf6f9 100%);
     color: var(--text);
-    line-height: 1.55;
-    padding-bottom: 48px;
+    line-height: 1.6;
+    padding-bottom: 56px;
   }
   button, input, select, textarea {
     font-family: inherit;
@@ -38,36 +39,39 @@
     cursor: pointer;
     border: 1px solid var(--border);
     background: var(--surface);
-    border-radius: 10px;
-    padding: 8px 12px;
-    transition: background 0.15s, transform 0.08s;
+    border-radius: 999px;
+    padding: 8px 14px;
+    transition: background 0.15s, transform 0.08s, box-shadow 0.15s;
+    box-shadow: 0 2px 6px rgba(229, 115, 104, 0.05);
   }
-  button:active { transform: scale(0.98); }
+  button:active { transform: scale(0.97); }
   .btn-primary {
-    background: var(--accent);
+    background: linear-gradient(135deg, #eb7a6f, #e06358);
     color: var(--accent-ink);
-    border-color: var(--accent);
-    font-weight: 600;
+    border-color: transparent;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(224, 99, 88, 0.25);
   }
   .btn-soft {
     background: var(--accent-soft);
-    color: var(--accent);
-    border-color: transparent;
-    font-weight: 600;
+    color: #c85247;
+    border-color: #ffd5cf;
+    font-weight: 700;
   }
   .btn-danger {
-    background: #fff5f4;
+    background: #fff3f3;
     color: var(--danger);
-    border-color: #f3c8c3;
+    border-color: #f8cccc;
   }
-  .btn-sm { padding: 5px 10px; font-size: 13px; border-radius: 8px; }
+  .btn-sm { padding: 6px 12px; font-size: 13px; }
+  .btn-sq { border-radius: 12px; }
 
   header.app-header {
     position: sticky;
     top: 0;
     z-index: 20;
-    background: rgba(250, 247, 242, 0.94);
-    backdrop-filter: blur(8px);
+    background: rgba(255, 248, 245, 0.92);
+    backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border);
     padding: 12px 16px;
     display: flex;
@@ -75,7 +79,14 @@
     justify-content: space-between;
     gap: 10px;
   }
-  .brand { font-size: 18px; font-weight: 700; letter-spacing: 0.02em; }
+  .brand {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
   .brand span { color: var(--accent); }
   .header-actions { display: flex; gap: 8px; }
 
@@ -83,12 +94,15 @@
 
   .search-bar {
     width: 100%;
-    padding: 11px 14px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
+    padding: 12px 16px;
+    border: 1.5px solid var(--border);
+    border-radius: 999px;
     background: var(--surface);
     margin-bottom: 12px;
+    box-shadow: var(--shadow);
   }
+  .search-bar:focus { outline: none; border-color: var(--accent); }
+
   .tag-filter {
     display: flex;
     gap: 8px;
@@ -98,7 +112,7 @@
   }
   .chip {
     white-space: nowrap;
-    padding: 6px 12px;
+    padding: 6px 14px;
     border-radius: 999px;
     font-size: 13px;
     background: var(--surface);
@@ -106,9 +120,10 @@
     color: var(--muted);
   }
   .chip.active {
-    background: var(--text);
+    background: var(--accent);
     color: #fff;
-    border-color: var(--text);
+    border-color: var(--accent);
+    font-weight: 700;
   }
 
   .recipe-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
@@ -116,22 +131,29 @@
 
   .recipe-card {
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: 1.5px solid var(--border);
     border-radius: var(--radius);
-    padding: 14px;
+    padding: 15px 16px;
     box-shadow: var(--shadow);
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
-  .recipe-title { font-size: 17px; font-weight: 700; margin: 0; cursor: pointer; }
+  .recipe-title { font-size: 17px; font-weight: 800; margin: 0; cursor: pointer; color: var(--text); }
   .recipe-meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag-pill {
+    background: var(--surface-2);
+    color: #b85b52;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
   .card-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; }
 
   /* 調理モード & マルチタブ */
   .cook-shell {
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: 1.5px solid var(--border);
     border-radius: var(--radius);
     overflow: hidden;
     box-shadow: var(--shadow);
@@ -140,7 +162,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 8px 10px;
+    padding: 9px 12px;
     background: var(--surface-2);
     border-bottom: 1px solid var(--border);
     overflow-x: auto;
@@ -149,19 +171,19 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 10px;
+    padding: 6px 12px;
     border-radius: 999px;
     background: var(--surface);
     border: 1px solid var(--border);
     font-size: 13px;
     white-space: nowrap;
-    max-width: 190px;
+    max-width: 195px;
   }
   .cook-tab.active {
     background: var(--accent);
     color: var(--accent-ink);
     border-color: var(--accent);
-    font-weight: 600;
+    font-weight: 700;
   }
   .cook-tab-title { overflow: hidden; text-overflow: ellipsis; }
   .cook-tab-close {
@@ -175,8 +197,9 @@
     font-size: 12px;
     line-height: 18px;
     text-align: center;
+    box-shadow: none;
   }
-  .cook-tab.active .cook-tab-close { background: rgba(255,255,255,0.25); }
+  .cook-tab.active .cook-tab-close { background: rgba(255,255,255,0.28); }
 
   .cook-top {
     padding: 14px 16px;
@@ -186,42 +209,44 @@
     justify-content: space-between;
     align-items: center;
     gap: 10px;
+    background: linear-gradient(180deg, #fffaf8 0%, #ffffff 100%);
   }
   .cook-body { padding: 16px; display: flex; flex-direction: column; gap: 18px; }
   .ing-group-box {
     background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 12px;
+    border-radius: 14px;
+    padding: 12px 14px;
     margin-bottom: 10px;
   }
-  .ing-group-title { font-weight: 700; font-size: 14px; color: var(--accent); margin-bottom: 8px; }
+  .ing-group-title { font-weight: 800; font-size: 14px; color: var(--accent); margin-bottom: 8px; }
   .ing-row-view {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 6px 0;
+    padding: 7px 0;
     border-bottom: 1px dashed var(--border);
     font-size: 15px;
   }
   .ing-row-view:last-child { border-bottom: none; }
   .linked-recipe-btn {
     background: var(--accent-soft);
-    color: var(--accent);
-    border: 1px solid #f4c9b8;
-    border-radius: 8px;
-    padding: 4px 9px;
+    color: #c85247;
+    border: 1px solid #ffd5cf;
+    border-radius: 999px;
+    padding: 4px 11px;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 700;
   }
   .step-item-view {
     display: flex;
     gap: 10px;
     align-items: flex-start;
-    padding: 10px;
-    border-radius: 10px;
+    padding: 11px 12px;
+    border-radius: 14px;
     background: var(--bg);
+    border: 1px solid var(--border);
     margin-bottom: 8px;
   }
   .step-num {
@@ -242,7 +267,8 @@
     position: fixed;
     inset: 0;
     z-index: 50;
-    background: rgba(25, 22, 18, 0.52);
+    background: rgba(61, 49, 45, 0.42);
+    backdrop-filter: blur(3px);
     display: none;
     align-items: center;
     justify-content: center;
@@ -251,13 +277,14 @@
   .modal-backdrop.open { display: flex; }
   .modal-card {
     background: var(--surface);
-    border-radius: var(--radius);
+    border-radius: 22px;
     width: 100%;
     max-width: 680px;
     max-height: 92dvh;
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    border: 1.5px solid var(--border);
   }
   .modal-head {
     padding: 12px 16px;
@@ -266,7 +293,7 @@
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    background: var(--surface);
+    background: var(--surface-2);
   }
   .modal-scroll {
     padding: 16px;
@@ -284,19 +311,23 @@
   .field-label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 5px; color: var(--muted); }
   .input-text, .input-select, .input-area {
     width: 100%;
-    padding: 9px 11px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
+    padding: 9px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
     background: var(--surface);
+  }
+  .input-text:focus, .input-select:focus, .input-area:focus {
+    outline: none;
+    border-color: var(--accent);
   }
   .input-area { min-height: 84px; resize: vertical; }
 
-  /* ドラッグ＆ドロップ用スタイル */
+  /* ドラッグ＆ドロップ */
   .group-editor {
-    border: 1px solid var(--border);
+    border: 1.5px solid var(--border);
     background: var(--bg);
-    border-radius: 12px;
-    padding: 10px;
+    border-radius: 16px;
+    padding: 11px;
     margin-bottom: 10px;
     transition: transform 0.12s, box-shadow 0.12s;
   }
@@ -306,7 +337,7 @@
     gap: 6px;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: 14px;
     padding: 8px;
     margin-bottom: 7px;
   }
@@ -315,7 +346,7 @@
     touch-action: none;
     user-select: none;
     padding: 6px 4px;
-    color: var(--muted);
+    color: #c29b92;
     font-weight: 700;
     font-size: 16px;
     line-height: 1;
@@ -324,14 +355,30 @@
   }
   .drag-handle:active { cursor: grabbing; color: var(--accent); }
   .dragging-item {
-    opacity: 0.65;
-    box-shadow: 0 8px 20px rgba(0,0,0,0.16);
+    opacity: 0.72;
+    box-shadow: 0 10px 24px rgba(224, 99, 88, 0.22);
     border-color: var(--accent);
     z-index: 30;
   }
   .drag-over-target {
     outline: 2px dashed var(--accent);
     outline-offset: 2px;
+  }
+
+  .frac-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 5px;
+  }
+  .frac-chip {
+    padding: 2px 8px;
+    font-size: 12px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: #b85b52;
+    border: 1px solid var(--border);
+    box-shadow: none;
   }
 
   .ing-fields {
@@ -341,17 +388,17 @@
     gap: 6px;
   }
   @media (min-width: 520px) {
-    .ing-fields.mode-item { grid-template-columns: 105px 1fr 90px 95px; }
-    .ing-fields.mode-recipe { grid-template-columns: 105px 1fr 85px; }
+    .ing-fields.mode-item { grid-template-columns: 105px 1fr 105px 95px; }
+    .ing-fields.mode-recipe { grid-template-columns: 105px 1fr 95px; }
   }
   .toast {
     position: fixed;
-    bottom: 20px;
+    bottom: 22px;
     left: 50%;
     transform: translateX(-50%);
     background: var(--text);
     color: #fff;
-    padding: 9px 16px;
+    padding: 10px 18px;
     border-radius: 999px;
     font-size: 13px;
     z-index: 100;
@@ -365,7 +412,7 @@
 <body>
 
 <header class="app-header">
-  <div class="brand">Kitchen<span>Note</span></div>
+  <div class="brand">🍓 Kitchen<span>Note</span></div>
   <div class="header-actions">
     <button class="btn-sm" id="btnOpenData">データ管理</button>
     <button class="btn-primary btn-sm" id="btnNewRecipe">＋ 新規レシピ</button>
@@ -398,7 +445,7 @@
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
         <div>
           <label class="field-label">何人前（基準）</label>
-          <input type="number" id="fServings" class="input-text" min="1" step="0.5" value="2">
+          <input type="number" id="fServings" class="input-text" min="0.5" step="0.5" value="2">
         </div>
         <div>
           <label class="field-label">タグ（カンマ区切り）</label>
@@ -406,14 +453,8 @@
         </div>
       </div>
 
-      <div style="background:var(--surface-2); padding:10px 12px; border-radius:12px;">
-        <label class="field-label">テキストから材料を自動追加（コピーした材料リストを貼付）</label>
-        <textarea id="fParseText" class="input-area" style="min-height:64px;" placeholder="例：&#10;鶏もも肉 300g&#10;醤油 大さじ2&#10;砂糖 小さじ1"></textarea>
-        <button class="btn-soft btn-sm" style="margin-top:6px;" id="btnParseIng">材料リストに反映</button>
-      </div>
-
       <div>
-        <label class="field-label">材料（⋮⋮をドラッグしてグループや材料を並べ替え）</label>
+        <label class="field-label">材料（⋮⋮をドラッグしてグループや材料を並べ替え・分数入力OK）</label>
         <div id="groupsEditor"></div>
         <button class="btn-sm" id="btnAddGroup">＋ 材料グループを追加</button>
       </div>
@@ -473,6 +514,7 @@ const RECIPES_KEY = 'kitchenNote_recipes_v2';
 const META_KEY = 'kitchenNote_meta_v2';
 
 const UNITS = ['', '大さじ', '小さじ', 'g', 'ml', 'cc', '個', '本', '枚', '切れ', '丁', 'パック', '袋', '缶', '束', '片', '合', 'カップ', '適量', '少々'];
+const FRACTION_PRESETS = ['1/2', '1/3', '2/3', '1/4', '3/4'];
 
 const SAMPLE_RECIPES = [
   {
@@ -517,7 +559,7 @@ const SAMPLE_RECIPES = [
         id: 'grp_3',
         name: 'あとから合わせるソース',
         items: [
-          { kind: 'recipe', recipeId: 'rec_sauce_tomato', amount: '0.5', unit: '' }
+          { kind: 'recipe', recipeId: 'rec_sauce_tomato', amount: '1/2', unit: '' }
         ]
       }
     ],
@@ -539,6 +581,7 @@ let openCookIds = [];
 let activeCookId = null;
 let wakeLockSentinel = null;
 let wakeLockEnabled = false;
+let showFractionMode = true;
 
 // 編集モーダル一時状態
 let editingId = null;
@@ -557,6 +600,22 @@ function uid(prefix = 'id') {
   return prefix + '_' + Math.random().toString(36).slice(2, 8);
 }
 
+function extractAmountFromItem(it) {
+  const candidates = [
+    it.amount, it.qty, it.quantity, it.volume, it.measure, it.amt, it.value, it.amountText
+  ];
+  for (const c of candidates) {
+    if (c !== undefined && c !== null && String(c).trim() !== '') {
+      return String(c).trim();
+    }
+  }
+  if (typeof it.text === 'string') {
+    const m = it.text.match(/(\d+\s*\/\s*\d+|\d+(?:\.\d+)?)/);
+    if (m) return m[1].replace(/\s+/g, '');
+  }
+  return '';
+}
+
 function normalizeRecipe(r) {
   const groups = Array.isArray(r.groups) ? r.groups : (
     Array.isArray(r.ingredientGroups) ? r.ingredientGroups : (
@@ -573,19 +632,20 @@ function normalizeRecipe(r) {
       id: g.id || uid('grp'),
       name: g.name || g.title || '材料',
       items: (g.items || g.ingredients || []).map(it => {
+        const amt = extractAmountFromItem(it);
         if (it.kind === 'recipe' || it.recipeId) {
           return {
             kind: 'recipe',
             recipeId: it.recipeId || '',
-            amount: it.amount != null ? String(it.amount) : '',
+            amount: amt,
             unit: it.unit || ''
           };
         }
         return {
           kind: 'item',
           name: it.name || it.label || '',
-          amount: it.amount != null ? String(it.amount) : '',
-          unit: it.unit || ''
+          amount: amt,
+          unit: it.unit || it.unitLabel || ''
         };
       })
     })),
@@ -639,22 +699,57 @@ function escapeHtml(s) {
   }[c]));
 }
 
-function scaleAmount(amtStr, ratio) {
-  if (!amtStr) return '';
-  const fracMatch = String(amtStr).trim().match(/^(\d+)\s*\/\s*(\d+)$/);
-  if (fracMatch) {
-    const num = (parseFloat(fracMatch[1]) / parseFloat(fracMatch[2])) * ratio;
-    return formatNum(num);
+function parseAmountToNumber(amtStr) {
+  if (!amtStr) return null;
+  const s = String(amtStr).trim();
+  // 帯分数: 1 1/2
+  const mixed = s.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+  if (mixed) {
+    const den = parseFloat(mixed[3]);
+    if (!den) return null;
+    return parseFloat(mixed[1]) + parseFloat(mixed[2]) / den;
   }
-  const n = parseFloat(amtStr);
-  if (!isNaN(n) && isFinite(n)) {
-    return formatNum(n * ratio);
+  // 分数: 1/2
+  const frac = s.match(/^(\d+)\s*\/\s*(\d+)$/);
+  if (frac) {
+    const den = parseFloat(frac[2]);
+    if (!den) return null;
+    return parseFloat(frac[1]) / den;
   }
-  return amtStr;
+  // 漢数字の分数（1/2相当の補助）
+  const n = parseFloat(s);
+  return (!isNaN(n) && isFinite(n)) ? n : null;
 }
 
-function formatNum(n) {
-  const rounded = Math.round(n * 100) / 100;
+function toFractionString(num) {
+  const whole = Math.floor(num + 1e-6);
+  const rem = num - whole;
+  const denoms = [2, 3, 4, 5, 6, 8];
+  let best = null;
+  for (const d of denoms) {
+    const n = Math.round(rem * d);
+    if (n > 0 && n < d && Math.abs(rem - n / d) < 0.03) {
+      // 約分
+      const gcd = (a, b) => b === 0 ? a : gcd(b, a % b);
+      const g = gcd(n, d);
+      best = `${n / g}/${d / g}`;
+      break;
+    }
+  }
+  if (!best) {
+    const rounded = Math.round(num * 100) / 100;
+    return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+  }
+  return whole > 0 ? `${whole} ${best}` : best;
+}
+
+function scaleAmount(amtStr, ratio, useFrac) {
+  if (!amtStr) return '';
+  const num = parseAmountToNumber(amtStr);
+  if (num === null) return amtStr;
+  const scaled = num * ratio;
+  if (useFrac) return toFractionString(scaled);
+  const rounded = Math.round(scaled * 100) / 100;
   return Number.isInteger(rounded) ? String(rounded) : String(rounded);
 }
 
@@ -704,16 +799,16 @@ function renderRecipes() {
   filtered.forEach(r => {
     const card = document.createElement('div');
     card.className = 'recipe-card';
-    const tagsHtml = (r.tags || []).map(t => `<span>#${escapeHtml(t)}</span>`).join('');
+    const tagsHtml = (r.tags || []).map(t => `<span class="tag-pill">#${escapeHtml(t)}</span>`).join('');
     card.innerHTML = `
       <h3 class="recipe-title" data-cook="${escapeHtml(r.id)}">${escapeHtml(r.title)}</h3>
       <div class="recipe-meta">
-        <span>${r.servings || 2}人前</span>
+        <span>🍽 ${r.servings || 2}人前</span>
         <span>手順 ${(r.steps || []).length}件</span>
         ${tagsHtml}
       </div>
       <div class="card-foot">
-        <button class="btn-soft btn-sm" data-cook="${escapeHtml(r.id)}">調理モードで開く</button>
+        <button class="btn-soft btn-sm" data-cook="${escapeHtml(r.id)}">調理モード</button>
         <div style="display:flex; gap:6px;">
           <button class="btn-sm" data-edit="${escapeHtml(r.id)}">編集</button>
           <button class="btn-danger btn-sm" data-del="${escapeHtml(r.id)}">削除</button>
@@ -846,17 +941,20 @@ function renderCookArea() {
       </div>
       <div class="cook-top">
         <div>
-          <div style="font-size:12px; color:var(--accent); font-weight:700;">調理モード</div>
+          <div style="font-size:12px; color:var(--accent); font-weight:700;">🍳 調理モード</div>
           <h2 style="margin:2px 0 0; font-size:20px;">${escapeHtml(rec.title)}</h2>
         </div>
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
           <label style="font-size:13px; display:inline-flex; align-items:center; gap:4px;">
             人数：
-            <input type="number" id="cookServings" min="0.5" step="0.5" value="${baseServings}" style="width:68px; padding:5px 8px; border:1px solid var(--border); border-radius:8px;">
+            <input type="number" id="cookServings" min="0.5" step="0.5" value="${baseServings}" style="width:68px; padding:5px 8px; border:1px solid var(--border); border-radius:10px;">
             人前
           </label>
+          <button type="button" class="btn-sm ${showFractionMode ? 'btn-soft' : ''}" id="btnToggleFrac">
+            分数表示: ${showFractionMode ? 'ON' : '小数'}
+          </button>
           <button type="button" class="btn-sm ${wakeLockEnabled ? 'btn-soft' : ''}" id="btnToggleWake">
-            画面暗転防止: ${wakeLockEnabled ? 'ON' : 'OFF'}
+            暗転防止: ${wakeLockEnabled ? 'ON' : 'OFF'}
           </button>
           <button type="button" class="btn-sm" id="btnEditFromCook">編集</button>
         </div>
@@ -882,6 +980,10 @@ function renderCookArea() {
     showToast('下のレシピ一覧から追加したい料理をタップしてください');
     document.getElementById('recipeList').scrollIntoView({ behavior: 'smooth' });
   };
+  document.getElementById('btnToggleFrac').onclick = () => {
+    showFractionMode = !showFractionMode;
+    renderCookArea();
+  };
   document.getElementById('btnToggleWake').onclick = toggleWakeLock;
   document.getElementById('btnEditFromCook').onclick = () => openEditModal(rec.id);
 
@@ -899,7 +1001,7 @@ function renderCookDetail(rec, ratio) {
   const body = document.getElementById('cookBody');
   const groupsHtml = (rec.groups || []).map(g => {
     const rowsHtml = (g.items || []).map(it => {
-      const scaled = scaleAmount(it.amount, ratio);
+      const scaled = scaleAmount(it.amount, ratio, showFractionMode);
       if (it.kind === 'recipe') {
         const linked = recipes.find(x => x.id === it.recipeId);
         const label = linked ? linked.title : '（削除されたレシピ）';
@@ -938,14 +1040,14 @@ function renderCookDetail(rec, ratio) {
 
   body.innerHTML = `
     <div>
-      <h3 style="margin:0 0 8px; font-size:16px;">材料</h3>
+      <h3 style="margin:0 0 8px; font-size:16px;">🥕 材料</h3>
       ${groupsHtml}
     </div>
     <div>
-      <h3 style="margin:0 0 8px; font-size:16px;">作り方</h3>
+      <h3 style="margin:0 0 8px; font-size:16px;">📝 作り方</h3>
       ${stepsHtml || '<div style="color:var(--muted); font-size:14px;">手順はありません</div>'}
     </div>
-    ${rec.memo ? `<div style="background:var(--surface-2); padding:10px 12px; border-radius:10px; font-size:14px;"><strong>メモ：</strong>${escapeHtml(rec.memo)}</div>` : ''}
+    ${rec.memo ? `<div style="background:var(--surface-2); padding:11px 14px; border-radius:14px; font-size:14px;"><strong>💡 メモ：</strong>${escapeHtml(rec.memo)}</div>` : ''}
   `;
 
   body.querySelectorAll('[data-jump-recipe]').forEach(btn => {
@@ -982,7 +1084,6 @@ function openEditModal(id = null) {
     draftGroups = [{ id: uid('grp'), name: '材料', items: [{ kind: 'item', name: '', amount: '', unit: 'g' }] }];
     draftSteps = [''];
   }
-  document.getElementById('fParseText').value = '';
   renderDraftEditors();
   document.getElementById('editModal').classList.add('open');
 }
@@ -1043,26 +1144,32 @@ function renderGroupsEditor() {
       const unitOpts = UNITS.map(u =>
         `<option value="${escapeHtml(u)}" ${(it.unit || '') === u ? 'selected' : ''}>${escapeHtml(u || '単位なし')}</option>`
       ).join('');
+      const fracButtonsHtml = FRACTION_PRESETS.map(f =>
+        `<button type="button" class="frac-chip" data-frac="${f}">${f}</button>`
+      ).join('');
 
       row.innerHTML = `
         <span class="drag-handle ing-drag-handle" title="材料をドラッグして移動">⋮⋮</span>
-        <div class="ing-fields ${isRecipe ? 'mode-recipe' : 'mode-item'}">
-          <select class="input-select kind-select" style="padding:7px 6px;">
-            <option value="item" ${!isRecipe ? 'selected' : ''}>材料</option>
-            <option value="recipe" ${isRecipe ? 'selected' : ''}>🔗 レシピ</option>
-          </select>
-          ${isRecipe
-            ? `<select class="input-select recipe-select" style="padding:7px 8px;">
-                <option value="">登録済みレシピを選択</option>
-                ${recipeOpts}
-               </select>`
-            : `<input type="text" class="input-text name-input" value="${escapeHtml(it.name || '')}" placeholder="材料名" style="padding:7px 8px;">`
-          }
-          <input type="text" inputmode="decimal" class="input-text amt-input" value="${escapeHtml(it.amount || '')}" placeholder="分量" style="padding:7px 8px;">
-          ${!isRecipe
-            ? `<select class="input-select unit-select" style="padding:7px 6px;">${unitOpts}</select>`
-            : ''
-          }
+        <div style="flex:1;">
+          <div class="ing-fields ${isRecipe ? 'mode-recipe' : 'mode-item'}">
+            <select class="input-select kind-select" style="padding:7px 6px;">
+              <option value="item" ${!isRecipe ? 'selected' : ''}>材料</option>
+              <option value="recipe" ${isRecipe ? 'selected' : ''}>🔗 レシピ</option>
+            </select>
+            ${isRecipe
+              ? `<select class="input-select recipe-select" style="padding:7px 8px;">
+                  <option value="">登録済みレシピを選択</option>
+                  ${recipeOpts}
+                 </select>`
+              : `<input type="text" class="input-text name-input" value="${escapeHtml(it.name || '')}" placeholder="材料名" style="padding:7px 8px;">`
+            }
+            <input type="text" class="input-text amt-input" value="${escapeHtml(it.amount || '')}" placeholder="分量（例: 1/2）" style="padding:7px 8px;">
+            ${!isRecipe
+              ? `<select class="input-select unit-select" style="padding:7px 6px;">${unitOpts}</select>`
+              : ''
+            }
+          </div>
+          <div class="frac-chips">${fracButtonsHtml}</div>
         </div>
         <button type="button" class="btn-danger btn-sm del-ing-btn">×</button>
       `;
@@ -1070,7 +1177,7 @@ function renderGroupsEditor() {
       row.querySelector('.kind-select').onchange = (e) => {
         const nextKind = e.target.value;
         draftGroups[gIdx].items[iIdx] = nextKind === 'recipe'
-          ? { kind: 'recipe', recipeId: otherRecipes[0]?.id || '', amount: it.amount || '1', unit: '' }
+          ? { kind: 'recipe', recipeId: otherRecipes[0]?.id || '', amount: it.amount || '1/2', unit: '' }
           : { kind: 'item', name: it.name || '', amount: it.amount || '', unit: 'g' };
         renderGroupsEditor();
       };
@@ -1078,7 +1185,15 @@ function renderGroupsEditor() {
       if (recSel) recSel.onchange = e => { draftGroups[gIdx].items[iIdx].recipeId = e.target.value; };
       const nameIn = row.querySelector('.name-input');
       if (nameIn) nameIn.oninput = e => { draftGroups[gIdx].items[iIdx].name = e.target.value; };
-      row.querySelector('.amt-input').oninput = e => { draftGroups[gIdx].items[iIdx].amount = e.target.value; };
+      const amtIn = row.querySelector('.amt-input');
+      amtIn.oninput = e => { draftGroups[gIdx].items[iIdx].amount = e.target.value; };
+      row.querySelectorAll('.frac-chip').forEach(chip => {
+        chip.onclick = () => {
+          const val = chip.dataset.frac;
+          draftGroups[gIdx].items[iIdx].amount = val;
+          amtIn.value = val;
+        };
+      });
       const unitSel = row.querySelector('.unit-select');
       if (unitSel) unitSel.onchange = e => { draftGroups[gIdx].items[iIdx].unit = e.target.value; };
       row.querySelector('.del-ing-btn').onclick = () => {
@@ -1237,31 +1352,6 @@ function bindPointerDragSteps() {
     }
   });
 }
-
-// テキストから材料切り出し
-document.getElementById('btnParseIng').onclick = () => {
-  const raw = document.getElementById('fParseText').value;
-  const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-  if (!lines.length) return;
-  if (!draftGroups.length) draftGroups.push({ id: uid('grp'), name: '材料', items: [] });
-
-  lines.forEach(line => {
-    const m = line.match(/^(.+?)\s+([0-9./]+)\s*(g|kg|ml|cc|L|大さじ|小さじ|個|本|枚|切れ|丁|パック|袋|缶|束|片|合|カップ|少々|適量)?$/i);
-    if (m) {
-      draftGroups[0].items.push({
-        kind: 'item',
-        name: m[1].trim(),
-        amount: m[2].trim(),
-        unit: m[3] || ''
-      });
-    } else {
-      draftGroups[0].items.push({ kind: 'item', name: line, amount: '', unit: '' });
-    }
-  });
-  document.getElementById('fParseText').value = '';
-  renderGroupsEditor();
-  showToast(`${lines.length}行を材料に追加しました`);
-};
 
 function saveDraftRecipe() {
   const title = document.getElementById('fTitle').value.trim();
