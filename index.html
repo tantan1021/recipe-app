@@ -345,10 +345,10 @@
     cursor: grab;
     touch-action: none;
     user-select: none;
-    padding: 6px 4px;
+    padding: 8px 6px;
     color: #c29b92;
     font-weight: 700;
-    font-size: 16px;
+    font-size: 17px;
     line-height: 1;
     display: flex;
     align-items: center;
@@ -445,7 +445,7 @@
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
         <div>
           <label class="field-label">何人前（基準）</label>
-          <input type="number" id="fServings" class="input-text" min="0.5" step="0.5" value="2">
+          <input type="number" id="fServings" class="input-text" inputmode="decimal" min="0.5" step="0.5" value="2">
         </div>
         <div>
           <label class="field-label">タグ（カンマ区切り）</label>
@@ -702,21 +702,18 @@ function escapeHtml(s) {
 function parseAmountToNumber(amtStr) {
   if (!amtStr) return null;
   const s = String(amtStr).trim();
-  // 帯分数: 1 1/2
   const mixed = s.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
   if (mixed) {
     const den = parseFloat(mixed[3]);
     if (!den) return null;
     return parseFloat(mixed[1]) + parseFloat(mixed[2]) / den;
   }
-  // 分数: 1/2
   const frac = s.match(/^(\d+)\s*\/\s*(\d+)$/);
   if (frac) {
     const den = parseFloat(frac[2]);
     if (!den) return null;
     return parseFloat(frac[1]) / den;
   }
-  // 漢数字の分数（1/2相当の補助）
   const n = parseFloat(s);
   return (!isNaN(n) && isFinite(n)) ? n : null;
 }
@@ -729,7 +726,6 @@ function toFractionString(num) {
   for (const d of denoms) {
     const n = Math.round(rem * d);
     if (n > 0 && n < d && Math.abs(rem - n / d) < 0.03) {
-      // 約分
       const gcd = (a, b) => b === 0 ? a : gcd(b, a % b);
       const g = gcd(n, d);
       best = `${n / g}/${d / g}`;
@@ -947,7 +943,7 @@ function renderCookArea() {
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
           <label style="font-size:13px; display:inline-flex; align-items:center; gap:4px;">
             人数：
-            <input type="number" id="cookServings" min="0.5" step="0.5" value="${baseServings}" style="width:68px; padding:5px 8px; border:1px solid var(--border); border-radius:10px;">
+            <input type="number" id="cookServings" inputmode="decimal" min="0.5" step="0.5" value="${baseServings}" style="width:68px; padding:5px 8px; border:1px solid var(--border); border-radius:10px;">
             人前
           </label>
           <button type="button" class="btn-sm ${showFractionMode ? 'btn-soft' : ''}" id="btnToggleFrac">
@@ -1163,7 +1159,7 @@ function renderGroupsEditor() {
                  </select>`
               : `<input type="text" class="input-text name-input" value="${escapeHtml(it.name || '')}" placeholder="材料名" style="padding:7px 8px;">`
             }
-            <input type="text" class="input-text amt-input" value="${escapeHtml(it.amount || '')}" placeholder="分量（例: 1/2）" style="padding:7px 8px;">
+            <input type="text" inputmode="decimal" pattern="[0-9./\s]*" class="input-text amt-input" value="${escapeHtml(it.amount || '')}" placeholder="分量（例: 1/2）" style="padding:7px 8px;">
             ${!isRecipe
               ? `<select class="input-select unit-select" style="padding:7px 6px;">${unitOpts}</select>`
               : ''
@@ -1248,14 +1244,14 @@ function renderStepsEditor() {
   bindPointerDragSteps();
 }
 
-// ポインタードラッグ共通ヘルパー（スマホ・PC両対応）
+// ポインタードラッグ共通ヘルパー（スマホ・PC両対応 / モーダル全体を対象）
 function setupPointerReorder({ handleSelector, itemSelector, containerSelector, onReorder }) {
-  const root = document.getElementById('groupsEditor').parentElement;
+  const root = document.getElementById('editModal');
   root.querySelectorAll(handleSelector).forEach(handle => {
     handle.onpointerdown = (e) => {
       e.preventDefault();
       const itemEl = handle.closest(itemSelector);
-      const containerEl = itemEl.closest(containerSelector);
+      const containerEl = itemEl?.closest(containerSelector);
       if (!itemEl || !containerEl) return;
 
       const siblings = [...containerEl.querySelectorAll(`:scope > ${itemSelector}`)];
@@ -1291,16 +1287,13 @@ function setupPointerReorder({ handleSelector, itemSelector, containerSelector, 
       const onUp = () => {
         clearHighlights();
         itemEl.classList.remove('dragging-item');
-        handle.releasePointerCapture(e.pointerId);
+        try { handle.releasePointerCapture(e.pointerId); } catch (_) {}
         handle.removeEventListener('pointermove', onMove);
         handle.removeEventListener('pointerup', onUp);
         handle.removeEventListener('pointercancel', onUp);
 
-        const finalSiblings = [...containerEl.querySelectorAll(`:scope > ${itemSelector}`)];
-        const dropIndex = finalSiblings.indexOf(itemEl);
-        const resolvedTo = targetIndex !== fromIndex ? targetIndex : dropIndex;
-        if (resolvedTo >= 0 && resolvedTo !== fromIndex) {
-          onReorder(containerEl, fromIndex, resolvedTo);
+        if (targetIndex >= 0 && targetIndex !== fromIndex) {
+          onReorder(containerEl, fromIndex, targetIndex);
         }
       };
 
